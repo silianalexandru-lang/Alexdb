@@ -73,6 +73,8 @@ dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}.duo .cube-wrap{min-height:290px}.duo .sticker{display:flex;align-items:center;justify-content:center;font:800 20px sans-serif;color:#000;text-shadow:0 0 3px #fff,0 0 3px #fff}.duo .hit{box-shadow:inset 0 0 0 3px #000,inset 0 0 0 5px #fff}
 @media(max-width:620px){.duo{grid-template-columns:1fr}}
 .preds{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;text-align:center}.ll{display:grid;grid-template-columns:.4fr 1fr 1fr 1fr .4fr;grid-template-rows:.4fr 1fr 1fr 1fr .4fr;gap:2px;width:104px;height:104px;margin:6px auto}.ll i{border-radius:3px}
+.treebox{overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}.tree{display:flex;width:max-content;margin:auto}.tree ul{display:flex;justify-content:center;margin:0;padding:16px 0 0;position:relative}.tree li{list-style:none;display:flex;flex-direction:column;align-items:center;position:relative;padding:16px 6px 0}.tree>li{padding-top:0}
+.tree li li::before{content:'';position:absolute;top:0;left:0;right:0;border-top:2px solid var(--muted)}.tree li li:first-child::before{left:50%}.tree li li:last-child::before{right:50%}.tree li li::after,.tree ul::before{content:'';position:absolute;top:0;left:50%;height:16px;border-left:2px solid var(--muted)}.node{display:flex;gap:4px}.node .btn{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -90,6 +92,7 @@ dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
  <button class="btn" id="libraryTab">My database <span id="caseCount">0</span></button>
  <button class="btn" id="trackTab">Tracker</button>
  <button class="btn" id="predictTab">Predict</button>
+ <button class="btn" id="treeTab">Trees</button>
 </div>
 
 <main id="editorView">
@@ -141,6 +144,16 @@ dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
  <div class="folderbar" id="pBar"></div><p class="muted" id="pInfo"></p><div id="pBody"></div>
 </section></main>
 
+<main id="treeView" class="hidden"><section class="panel">
+ <div class="folderbar" id="trBar"></div>
+ <input id="trName" placeholder="Name (optional)" style="margin-bottom:8px">
+ <input id="trInput" placeholder="Moves, e.g. R U' R'" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="none">
+ <div class="folderbar" id="trActions"></div>
+ <div class="treebox" id="trBox"></div>
+ <div class="row"><button class="btn small" id="trOut">Zoom out</button><button class="btn small" id="trIn">Zoom in</button></div>
+ <div id="trDetail"><div class="cube-wrap" id="trStage"><div class="cube3d" id="trCube"></div></div><div class="tiny">Solves from this position:</div><div class="alg" id="trFull"></div><div class="tiny" id="trInv"></div></div>
+</section></main>
+
 <main id="libraryView" class="hidden">
  <section class="panel">
   <div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0" id="libTitle">Folders</h2><button class="btn primary" id="newCase">+ New case</button></div>
@@ -162,8 +175,8 @@ const COLORS=['#ffffff','#f4d323','#e53935','#f28c28','#2878d0','#269b55',GREY];
 let stickers={},selected='U-0',activeColor=GREY,folders=DEFAULT_FOLDERS.slice(),cases=[],activeFolder=null,editingId=null,clean='',downloads=null;
 let rx=-27,ry=-36,drag=null,toastTimer;
 function notify(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),2100)}
-function persist(){try{localStorage.setItem('alexspeedcubedb_v1',JSON.stringify({version:1,folders,cases}));return true}catch(e){notify('Could not save on this device. Export a backup.');return false}}
-function load(){try{let d=JSON.parse(localStorage.getItem('alexspeedcubedb_v1')||'null');if(d&&Array.isArray(d.cases)){cases=d.cases;folders=Array.isArray(d.folders)&&d.folders.length?d.folders:DEFAULT_FOLDERS.slice()}}catch(e){notify('Could not read saved database.')}}
+function persist(){try{localStorage.setItem('alexspeedcubedb_v1',JSON.stringify({version:1,folders,cases,trees}));return true}catch(e){notify('Could not save on this device. Export a backup.');return false}}
+function load(){try{let d=JSON.parse(localStorage.getItem('alexspeedcubedb_v1')||'null');if(d&&Array.isArray(d.cases)){cases=d.cases;trees=d.trees||[];folders=Array.isArray(d.folders)&&d.folders.length?d.folders:DEFAULT_FOLDERS.slice()}}catch(e){notify('Could not read saved database.')}}
 function faceMarkup(face,mini=false,data={}){let el=document.createElement('div');el.className=(mini?'mini-face ':'face ')+face;el.dataset.face=face;
  for(let i=0;i<9;i++){let key=face+'-'+i,s=document.createElement(mini?'span':'button');s.className=mini?'mini-sticker':'sticker';s.style.background=data[key]||GREY;
   if(!mini){s.type='button';s.dataset.key=key;s.setAttribute('aria-label',face+' sticker '+(i+1));s.title=face+' · '+(i+1);if(selected===key)s.classList.add('selected');s.addEventListener('click',e=>{if(e.detail===0)pick(key)})}
@@ -251,10 +264,38 @@ function renderPredict(){const bar=$('pBar'),body=$('pBody'),info=$('pInfo');bar
   body.appendChild(box)});
  if(skipped.length)body.prepend(el('p','tiny','Left out, check the first algorithm: '+skipped.join(', ')))}
 $('predictTab').onclick=()=>setTab('predict');
+let trees=[],trId=null,trNode=null,trZoom=1;
+function renderTree(){const tree=trees.find(t=>t.id===trId)||trees[0],bar=$('trBar'),actions=$('trActions'),box=$('trBox');trId=tree&&tree.id;bar.innerHTML='';actions.innerHTML='';box.innerHTML='';
+ trees.forEach(t=>{const b=el('button','btn small'+(t===tree?' primary':''),t.name);b.onclick=()=>{trId=t.id;trNode=null;renderTree()};bar.appendChild(b)});
+ const button=(target,text,fn,cls)=>{const b=el('button','btn small '+(cls||''),text);b.onpointerdown=e=>e.preventDefault();b.onclick=fn;target.appendChild(b)};
+ const typed=()=>{const v=$('trInput').value.trim();if(v&&parseMoves(v))return v;notify('Type valid moves first');$('trInput').focus();return null};
+ const done=node=>{trNode=node;$('trInput').value='';$('trName').value='';persist();renderTree()};
+ const named=alg=>({alg,label:$('trName').value.trim(),kids:[]});
+ button(bar,'+ New tree',async()=>{const alg=typed();if(!alg)return;const name=await ask('Name this tree',alg);if(!name)return;const t={id:'tree-'+Date.now(),name,root:named(alg)};trees.push(t);trId=t.id;done(t.root)});
+ $('trDetail').classList.toggle('hidden',!tree);box.classList.toggle('hidden',!tree);
+ if(!tree){actions.appendChild(el('p','muted','Type your end alg above, then tap “+ New tree”.'));return}
+ let path=null,parent=null;
+ const walk=(node,up,above)=>{const here=[node,...up],li=el('li'),row=el('div','node');if(node===trNode||(!trNode&&!up.length)){trNode=node;path=here;parent=above}
+  button(row,(node.label?node.label+': ':'')+node.alg,()=>{trNode=node;$('trName').value='';$('trInput').value='';renderTree()},node===trNode?'primary':'');if(node.kids.length)button(row,node.shut?'+'+node.kids.length:'−',()=>{node.shut=!node.shut;if(node.shut)trNode=node;persist();renderTree()});li.appendChild(row);
+  if(node.kids.length&&!node.shut){const ul=el('ul');node.kids.forEach(k=>ul.appendChild(walk(k,here,node)));li.appendChild(ul)}return li};
+ const top=el('ul','tree');top.style.cssText='padding:0;margin:0 auto;zoom:'+trZoom;top.appendChild(walk(tree.root,[],null));box.appendChild(top);
+ if(!path){trNode=null;renderTree();return}
+ button(actions,'Add child (below)',()=>{const alg=typed();if(!alg)return;const n=named(alg);trNode.kids.push(n);trNode.shut=false;done(n)});
+ if(parent)button(actions,'Add sibling (beside)',()=>{const alg=typed();if(!alg)return;const n=named(alg);parent.kids.push(n);done(n)});
+ button(actions,'Edit box',()=>{$('trName').value=trNode.label||'';$('trInput').value=trNode.alg;$('trName').scrollIntoView({block:'center'});notify('Change the name or moves, then tap Save edit')});
+ button(actions,'Save edit',()=>{const alg=typed();if(!alg)return;trNode.alg=alg;trNode.label=$('trName').value.trim();done(trNode)});
+ button(actions,parent?'Delete branch':'Delete tree',async()=>{if(!await ask(parent?'Delete this box and everything below it?':'Delete the whole tree?'))return;if(parent)parent.kids.splice(parent.kids.indexOf(trNode),1);else trees=trees.filter(t=>t!==tree);done(parent)},'danger');
+ const full=path.map(n=>n.alg).join(' '),colors={},pieces={},list=simulate(undo(settle(parseMoves(full))));
+ list.forEach(s=>(pieces[s.home]=pieces[s.home]||[]).push(s));Object.values(pieces).forEach(g=>{const last=g.length>1&&g[0].home[1]===1;g.forEach(s=>colors[s.to]=last?GREY:LL[s.from[0]])});
+ drawCube('trCube',colors,{});$('trFull').textContent=full;$('trInv').textContent=inverseText(full)}
+$('treeTab').onclick=()=>setTab('tree');$('trInput').onfocus=()=>showPad($('trInput'));$('trInput').onblur=()=>setTimeout(()=>{if(!document.activeElement.closest('input'))hidePad()},0);
+$('trOut').onclick=()=>{trZoom=Math.max(.5,trZoom-.15);renderTree()};$('trIn').onclick=()=>{trZoom=Math.min(1.6,trZoom+.15);renderTree()};
+const trStage=$('trStage');trStage.onpointerdown=e=>{spin={x:e.clientX,y:e.clientY,vx,vy};trStage.setPointerCapture(e.pointerId)};trStage.onpointerup=trStage.onpointercancel=()=>spin=null;
+trStage.onpointermove=e=>{if(!spin)return;vy=spin.vy+(e.clientX-spin.x)*.65;vx=Math.max(-90,Math.min(90,spin.vx-(e.clientY-spin.y)*.65));$('trCube').style.transform=`rotateX(${vx}deg) rotateY(${vy}deg)`};
 function setAlgs(a){hidePad();$('algList').innerHTML='';(a.length?a:['']).forEach(addSlot)}
 function getAlgs(){return [...document.querySelectorAll('#algList input')].map(x=>x.value.trim()).filter(Boolean)}
 function renderMini(data){let stage=document.createElement('div');stage.className='mini-stage';let cube=document.createElement('div');cube.className='mini-cube';FACE.forEach(f=>cube.appendChild(faceMarkup(f,true,data||{})));stage.appendChild(cube);return stage}
-function setTab(tab){hidePad();[['edit','editorView','editorTab'],['db','libraryView','libraryTab'],['track','trackView','trackTab'],['predict','predictView','predictTab']].forEach(([name,view,btn])=>{$(view).classList.toggle('hidden',tab!==name);$(btn).classList.toggle('primary',tab===name)});if(tab==='db')renderLibrary();if(tab==='track')renderTracker();if(tab==='predict')renderPredict()}
+function setTab(tab){hidePad();[['edit','editorView','editorTab'],['db','libraryView','libraryTab'],['track','trackView','trackTab'],['predict','predictView','predictTab'],['tree','treeView','treeTab']].forEach(([name,view,btn])=>{$(view).classList.toggle('hidden',tab!==name);$(btn).classList.toggle('primary',tab===name)});if(tab==='db')renderLibrary();if(tab==='track')renderTracker();if(tab==='predict')renderPredict();if(tab==='tree')renderTree()}
 function snapshot(){return JSON.stringify([$('caseName').value,$('folderSelect').value,getAlgs(),$('notesInput').value,stickers])}
 function ask(text,value){return new Promise(res=>{const d=$('dlg'),inp=$('dlgInput'),typed=value!==undefined;$('dlgText').textContent=text;inp.classList.toggle('hidden',!typed);inp.value=value||'';
  const done=ok=>{d.close();res(ok?(typed?inp.value.trim():true):null)};$('dlgYes').onclick=()=>done(true);$('dlgNo').onclick=()=>done(false);d.oncancel=()=>res(null);inp.onkeydown=e=>{if(e.key==='Enter')done(true)};d.showModal()})}
@@ -303,10 +344,10 @@ $('saveCase').onclick=()=>{let name=$('caseName').value.trim();if(!name){notify(
  if(!persist())return;activeFolder=folder;$('searchInput').value='';notify(editingId?'Case updated':'Case saved');clearEditor();renderLibrary();setTab('db')};
 $('newCase').onclick=async()=>{if(!await canLeave())return;clearEditor();setTab('edit');window.scrollTo({top:0,behavior:'smooth'})};
 $('editorTab').onclick=()=>setTab('edit');$('libraryTab').onclick=()=>setTab('db');$('searchInput').addEventListener('input',renderLibrary);
-$('backupBtn').onclick=async()=>{const data=JSON.stringify({app:'AlexSpeedcubeDb',version:1,exportedAt:new Date().toISOString(),folders,cases},null,2),filename='AlexSpeedcubeDb-backup-'+new Date().toISOString().slice(0,10)+'.json';
+$('backupBtn').onclick=async()=>{const data=JSON.stringify({app:'AlexSpeedcubeDb',version:1,exportedAt:new Date().toISOString(),folders,cases,trees},null,2),filename='AlexSpeedcubeDb-backup-'+new Date().toISOString().slice(0,10)+'.json';
  try{if(downloads)await downloads.save({filename,data});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}notify('Backup exported')}catch(e){notify('Backup was not saved')}};
 $('importBtn').onclick=()=>$('importFile').click();
-$('importFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let d=JSON.parse(await file.text());if(!d||!Array.isArray(d.cases)||!Array.isArray(d.folders))throw Error('Invalid backup');if(!await ask('Import '+d.cases.length+' cases? This replaces your current database.'))return;cases=d.cases;folders=d.folders.length?d.folders:DEFAULT_FOLDERS.slice();activeFolder=null;persist();populateFolders();clearEditor();renderLibrary();notify('Database imported')}catch(err){notify('Not an AlexSpeedcubeDb backup file')}finally{e.target.value=''}};
+$('importFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let d=JSON.parse(await file.text());if(!d||!Array.isArray(d.cases)||!Array.isArray(d.folders))throw Error('Invalid backup');if(!await ask('Import '+d.cases.length+' cases? This replaces your current database.'))return;cases=d.cases;trees=d.trees||[];trNode=null;folders=d.folders.length?d.folders:DEFAULT_FOLDERS.slice();activeFolder=null;persist();populateFolders();clearEditor();renderLibrary();notify('Database imported')}catch(err){notify('Not an AlexSpeedcubeDb backup file')}finally{e.target.value=''}};
 load();populateFolders();clearEditor();setTab('db');
 if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>downloads=d);
 })();
