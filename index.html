@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AlexSpeedcubeDb">
+<title>AlexSpeedcubeDb</title>
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="claude:search" content="A personal speedcube algorithm database. Browse category folders, open a case, paint its stickers on a rotatable 3D Rubik’s cube and keep algorithms and notes. Dark, touch friendly layout.">
+<style>
+:root{color-scheme:dark;--bg:#111318;--panel:#1a1d24;--panel2:#222630;--line:#343a47;--text:#f2f4f8;--muted:#a1a8b5;--accent:#8ab4ff;--accentText:#101722;--danger:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,textarea,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{max-width:1180px;margin:auto;padding:env(safe-area-inset-top) 16px calc(28px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 2px 16px}
+.brand{font-size:23px;font-weight:800;letter-spacing:.045em}.sub{color:var(--muted);font-size:11px;letter-spacing:.16em;margin-top:3px}
+.header-actions{display:flex;gap:8px;flex-wrap:wrap}
+.nav{display:flex;gap:8px;margin-bottom:16px}.nav button{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:10px 13px;font-size:13px;font-weight:600}
+.btn.primary{background:var(--accent);color:var(--accentText);border-color:var(--accent)}.btn.danger{color:var(--danger)}.btn.small{padding:7px 10px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);gap:14px}
+h2{font-size:16px;margin:0 0 12px}.muted{color:var(--muted)}.tiny{font-size:12px;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.field label{font-size:12px;color:var(--muted);font-weight:600}
+input,textarea,select{width:100%;background:#12151b;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:11px 12px}
+textarea{resize:vertical;min-height:88px;font-family:ui-monospace,SFMono-Regular,monospace;font-size:13px}
+.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.row .grow{flex:1}
+.cube-wrap{display:flex;align-items:center;justify-content:center;min-height:300px;perspective:850px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.cube3d{width:190px;height:190px;position:relative;transform-style:preserve-3d;transform:rotateX(-27deg) rotateY(-36deg);will-change:transform}
+.face{position:absolute;width:190px;height:190px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:4px;padding:5px;background:#17191e;border:2px solid #090a0d;backface-visibility:hidden}
+.face.U{transform:rotateX(90deg) translateZ(95px)}.face.D{transform:rotateX(-90deg) translateZ(95px)}
+.face.F{transform:translateZ(95px)}.face.B{transform:rotateY(180deg) translateZ(95px)}
+.face.R{transform:rotateY(90deg) translateZ(95px)}.face.L{transform:rotateY(-90deg) translateZ(95px)}
+.sticker{padding:0;-webkit-tap-highlight-color:transparent;border:1px solid #111;border-radius:5px;min-width:0;min-height:0;box-shadow:inset 0 0 2px #111}
+.sticker.selected{outline:3px solid #49a0ff;outline-offset:-3px}
+.palette{width:35px;height:35px;border-radius:50%;border:2px solid #596170;box-shadow:0 1px 3px #0008}
+.palette.active{outline:3px solid var(--accent);outline-offset:3px}
+.palette-row{display:flex;gap:15px;align-items:center;flex-wrap:wrap;padding:6px 3px}
+.face-help{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:5px 9px;color:var(--muted);font-size:11px}
+.case-list{display:flex;flex-direction:column;gap:10px}
+.case-card{display:grid;grid-template-columns:106px minmax(0,1fr);gap:13px;align-items:center}
+.case-info{min-width:0}.case-title{font-weight:700;overflow-wrap:anywhere}.case-meta{font-size:12px;color:var(--muted);margin-top:4px}
+.mini-stage{height:104px;display:flex;align-items:center;justify-content:center;perspective:500px;overflow:hidden}
+.mini-cube{width:65px;height:65px;position:relative;transform-style:preserve-3d;transform:rotateX(-27deg) rotateY(-36deg)}
+.mini-face{position:absolute;width:65px;height:65px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;padding:2px;background:#17191e;border:1px solid #08090b;backface-visibility:hidden}
+.mini-face.U{transform:rotateX(90deg) translateZ(32.5px)}.mini-face.D{transform:rotateX(-90deg) translateZ(32.5px)}
+.mini-face.F{transform:translateZ(32.5px)}.mini-face.B{transform:rotateY(180deg) translateZ(32.5px)}
+.mini-face.R{transform:rotateY(90deg) translateZ(32.5px)}.mini-face.L{transform:rotateY(-90deg) translateZ(32.5px)}
+.mini-sticker{border-radius:2px;border:1px solid #171717}
+.alg{background:#12151b;border:1px solid #303644;border-radius:9px;padding:10px;font:13px/1.5 ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere}
+.folderbar{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.folder-chip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:7px 11px;font-size:12px}
+.folder-chip.active{background:var(--accent);border-color:var(--accent);color:var(--accentText);font-weight:700}
+.hidden{display:none!important}.case-detail{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.empty{padding:34px 14px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+.toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#e8efff;color:#101722;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;box-shadow:0 5px 25px #0008;z-index:20}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.app{padding-left:12px;padding-right:12px}.header-actions .btn{padding:8px 9px}.cube-wrap{min-height:280px}.case-card{grid-template-columns:90px minmax(0,1fr)}}
+.btn{min-height:44px}.palette{width:44px;height:44px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile,.item{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;text-align:left}
+.tile{padding:18px 14px;min-height:96px;font-weight:700;overflow-wrap:anywhere}.tile span{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:6px}
+.item{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:center;padding:6px 12px 6px 4px}
+.item .alg{display:block;margin-top:8px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:15px;padding:18px;width:min(360px,90vw)}dialog::backdrop{background:#000a}
+.slot{margin-bottom:10px}.inv{font:13px/1.5 ui-monospace,SFMono-Regular,monospace;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}.item .inv{display:block}
+.pad{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--panel);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:720px;margin:auto;max-height:55vh;overflow:auto}.pad .btn{padding:8px 2px;font-size:16px}
+.itemrow{display:flex;gap:6px}.itemrow .item{flex:1;min-width:0}.moves{display:flex;flex-direction:column;justify-content:center;gap:6px}.moves .btn{min-width:44px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}.duo .cube-wrap{min-height:290px}.duo .sticker{display:flex;align-items:center;justify-content:center;font:800 20px sans-serif;color:#000;text-shadow:0 0 3px #fff,0 0 3px #fff}.duo .hit{box-shadow:inset 0 0 0 3px #000,inset 0 0 0 5px #fff}
+@media(max-width:620px){.duo{grid-template-columns:1fr}}
+.preds{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;text-align:center}.ll{display:grid;grid-template-columns:.4fr 1fr 1fr 1fr .4fr;grid-template-rows:.4fr 1fr 1fr 1fr .4fr;gap:2px;width:104px;height:104px;margin:6px auto}.ll i{border-radius:3px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div><div class="brand">AlexSpeedcubeDb</div><div class="sub">YOUR PERSONAL ALGORITHM DATABASE</div></div>
+ <div class="header-actions">
+  <button class="btn small" id="backupBtn">Export backup</button>
+  <button class="btn small" id="importBtn">Import</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+ </div>
+</header>
+<div class="nav">
+ <button class="btn primary" id="editorTab">Cube editor</button>
+ <button class="btn" id="libraryTab">My database <span id="caseCount">0</span></button>
+ <button class="btn" id="trackTab">Tracker</button>
+ <button class="btn" id="predictTab">Predict</button>
+</div>
+
+<main id="editorView">
+ <div class="grid">
+  <section class="panel">
+   <div class="row" style="justify-content:space-between"><h2>3D cube editor</h2><span class="tiny">Tap a sticker, drag to turn</span></div>
+   <div class="cube-wrap" id="cubeStage">
+    <div class="cube3d" id="mainCube">
+     <div class="face U" data-face="U"></div><div class="face D" data-face="D"></div><div class="face F" data-face="F"></div>
+     <div class="face B" data-face="B"></div><div class="face R" data-face="R"></div><div class="face L" data-face="L"></div>
+    </div>
+   </div>
+   <div class="row" style="justify-content:space-between"><span class="tiny">Selected: <b id="selectedLabel">U · 1</b></span><button class="btn small" id="resetCube">Clear stickers</button><button class="btn small" id="resetView">Reset view</button></div>
+   <div style="margin-top:16px"><div class="tiny" style="font-weight:700;margin-bottom:9px">CHOOSE STICKER COLOUR</div>
+    <div class="palette-row" id="palette">
+     <button class="palette" data-color="#ffffff" style="background:#fff" aria-label="White"></button>
+     <button class="palette" data-color="#f4d323" style="background:#f4d323" aria-label="Yellow"></button>
+     <button class="palette" data-color="#e53935" style="background:#e53935" aria-label="Red"></button>
+     <button class="palette" data-color="#f28c28" style="background:#f28c28" aria-label="Orange"></button>
+     <button class="palette" data-color="#2878d0" style="background:#2878d0" aria-label="Blue"></button>
+     <button class="palette" data-color="#269b55" style="background:#269b55" aria-label="Green"></button>
+     <button class="palette active" data-color="#929292" style="background:#929292" aria-label="Grey"></button>
+    </div>
+    <div class="tiny">Tap a sticker, then a colour. All 54 stickers, including centres, are editable.</div>
+   </div>
+  </section>
+  <section class="panel">
+   <h2>Case details</h2>
+   <div class="field"><label for="caseName">CASE NAME</label><input id="caseName" placeholder="e.g. F2L - Front Left"></div>
+   <div class="field"><label for="folderSelect">FOLDER</label><div class="row"><select id="folderSelect" class="grow"></select><button class="btn" id="newFolder">+ Folder</button></div></div>
+   <div class="field"><label>ALGORITHMS</label><div id="algList"></div><button class="btn" id="addAlg">+ Add variant</button></div>
+   <div class="field"><label for="notesInput">NOTES (OPTIONAL)</label><textarea id="notesInput" style="min-height:65px" placeholder="Recognition, fingertricks, alternatives..."></textarea></div>
+   <button class="btn primary" id="saveCase" style="width:100%;padding:13px">Save case to database</button>
+   <button class="btn danger hidden" id="deleteCase" style="width:100%;margin-top:8px">Delete case</button>
+   <div class="tiny" id="saveStatus" style="margin-top:9px" aria-live="polite">Cases are saved automatically on this device.</div>
+   <div class="face-help"><span class="pill">U · Up</span><span class="pill">F · Front</span><span class="pill">R · Right</span><span class="pill">L · Left</span><span class="pill">B · Back</span><span class="pill">D · Down</span></div>
+  </section>
+ </div>
+</main>
+
+<main id="trackView" class="hidden"><section class="panel">
+ <div class="folderbar" id="tFolders"></div><div class="folderbar" id="tCases"></div><div class="folderbar" id="tAlgs"></div>
+ <p class="muted" id="tInfo"></p>
+ <div class="duo" id="tDuo"><div>Before<div class="cube-wrap"><div class="cube3d" id="tBefore"></div></div></div><div>After<div class="cube-wrap"><div class="cube3d" id="tAfter"></div></div></div></div>
+ <div id="tMoves"></div>
+</section></main>
+
+<main id="predictView" class="hidden"><section class="panel">
+ <div class="folderbar" id="pBar"></div><p class="muted" id="pInfo"></p><div id="pBody"></div>
+</section></main>
+
+<main id="libraryView" class="hidden">
+ <section class="panel">
+  <div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0" id="libTitle">Folders</h2><button class="btn primary" id="newCase">+ New case</button></div>
+  <div class="field" style="margin:14px 0 8px"><input id="searchInput" placeholder="Search case names, folders, algorithms..."></div>
+  <div class="folderbar" id="folderBar"></div>
+  <div class="case-list" id="caseList"></div>
+ </section>
+</main>
+</div>
+<dialog id="dlg"><p id="dlgText" style="margin-top:0"></p><input id="dlgInput"><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="dlgNo">Cancel</button><button class="btn primary" id="dlgYes">OK</button></div></dialog>
+<div id="toast" class="toast hidden"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const FACE=['U','L','F','R','B','D'],GREY='#929292';
+const DEFAULT_FOLDERS=['F2L','OLL','PLL','ZBLL','Winter Variation','COLL'];
+const COLORS=['#ffffff','#f4d323','#e53935','#f28c28','#2878d0','#269b55',GREY];
+let stickers={},selected='U-0',activeColor=GREY,folders=DEFAULT_FOLDERS.slice(),cases=[],activeFolder=null,editingId=null,clean='',downloads=null;
+let rx=-27,ry=-36,drag=null,toastTimer;
+function notify(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),2100)}
+function persist(){try{localStorage.setItem('alexspeedcubedb_v1',JSON.stringify({version:1,folders,cases}));return true}catch(e){notify('Could not save on this device. Export a backup.');return false}}
+function load(){try{let d=JSON.parse(localStorage.getItem('alexspeedcubedb_v1')||'null');if(d&&Array.isArray(d.cases)){cases=d.cases;folders=Array.isArray(d.folders)&&d.folders.length?d.folders:DEFAULT_FOLDERS.slice()}}catch(e){notify('Could not read saved database.')}}
+function faceMarkup(face,mini=false,data={}){let el=document.createElement('div');el.className=(mini?'mini-face ':'face ')+face;el.dataset.face=face;
+ for(let i=0;i<9;i++){let key=face+'-'+i,s=document.createElement(mini?'span':'button');s.className=mini?'mini-sticker':'sticker';s.style.background=data[key]||GREY;
+  if(!mini){s.type='button';s.dataset.key=key;s.setAttribute('aria-label',face+' sticker '+(i+1));s.title=face+' · '+(i+1);if(selected===key)s.classList.add('selected');s.addEventListener('click',e=>{if(e.detail===0)pick(key)})}
+  el.appendChild(s)}
+ return el}
+function renderCube(){const cube=$('mainCube');cube.innerHTML='';FACE.forEach(f=>cube.appendChild(faceMarkup(f,false,stickers)));cube.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`;$('selectedLabel').textContent=selected[0]+' · '+(Number(selected.split('-')[1])+1);document.querySelectorAll('.palette').forEach(p=>p.classList.toggle('active',p.dataset.color===activeColor))}
+function pick(key){selected=key;renderCube()}
+function invert(alg){
+ const src=alg.replace(/[’‘′´`]/g,"'"),re=/\s*(\(|\)(\d*)('?)|(\d*[RLUDFBrludfb]w?|[MESxyz])(\d*)('?))\s*/y,stack=[[]];let m,at=0;
+ const turn=(n,p)=>n==='2'?n:n+(p?'':"'");
+ while(at<src.length){re.lastIndex=at;if(!(m=re.exec(src)))return null;at=re.lastIndex;
+  if(m[1]==='(')stack.push([]);
+  else if(m[1][0]===')'){if(stack.length<2)return null;const g=stack.pop().reverse().join(' ');if(m[3]){const inner=invert(g);stack[stack.length-1].push('('+inner+')'+m[2])}else stack[stack.length-1].push('('+g+')'+m[2])}
+  else stack[stack.length-1].push(m[4]+turn(m[5],m[6]))}
+ return stack.length===1?stack[0].reverse().join(' '):null}
+const inverseText=a=>{const v=invert(a);return v===null?'Inverse: check the notation':'Inverse: '+v};
+function addSlot(value){const slot=el('div','slot'),row=el('div','row'),input=el('input','grow'),remove=el('button','btn','×'),inv=el('div','inv');
+ input.value=value;input.placeholder="R U R' U'";input.setAttribute('aria-label','Algorithm');input.autocapitalize='off';input.autocomplete='off';input.spellcheck=false;input.setAttribute('autocorrect','off');remove.setAttribute('aria-label','Remove variant');
+ const update=()=>inv.textContent=input.value.trim()?inverseText(input.value.trim()):'';input.oninput=update;update();input.inputMode='none';input.onfocus=()=>showPad(input);input.onblur=()=>setTimeout(()=>{if(!document.activeElement.closest('#algList'))hidePad()},0);
+ remove.onclick=()=>{slot.remove();if(!$('algList').children.length)addSlot('')};row.append(input,remove);slot.append(row,inv);$('algList').appendChild(slot);return input}
+let padInput=null;const pad=document.createElement('div');pad.className='pad hidden';document.body.appendChild(pad);
+['R','L','U','D','F','B','r','l','u','d','f','b','M','E','S','x','y','z',"'",'2','w','(',')','⌫','Space','Keyboard','Done'].forEach(k=>{const b=el('button','btn',k);b.type='button';b.onpointerdown=e=>e.preventDefault();b.onclick=()=>press(k);pad.appendChild(b)});
+function showPad(input){padInput=input;pad.classList.remove('hidden');document.body.style.paddingBottom=pad.offsetHeight+'px';input.scrollIntoView({block:'center'})}
+function hidePad(){pad.classList.add('hidden');document.body.style.paddingBottom=''}
+function press(k){const i=padInput;if(!i)return;if(k==='Done'){i.blur();hidePad();return}
+ if(k==='Keyboard'){const native=i.inputMode==='none';i.blur();i.inputMode=native?'text':'none';i.focus();return}
+ let a=i.selectionStart,z=i.selectionEnd,t=k==='Space'?' ':k;
+ if(k==='⌫'){if(a===z)a=Math.max(0,a-1);t=''}else if(/^([RLUDFBrludfbMESxyz]|\()$/.test(k)&&a&&!/[\s(]/.test(i.value[a-1]))t=' '+k;
+ i.setRangeText(t,a,z,'end');i.dispatchEvent(new Event('input'))}
+function moveCase(c,step){const same=cases.filter(x=>x.folder===c.folder),other=same[same.indexOf(c)+step];if(!other)return;const a=cases.indexOf(c),b=cases.indexOf(other);cases[a]=other;cases[b]=c;persist();renderLibrary()}
+const MOVE={R:[0,[1],1],L:[0,[-1],3],M:[0,[0],3],r:[0,[0,1],1],l:[0,[-1,0],3],x:[0,[-1,0,1],1],U:[1,[1],1],D:[1,[-1],3],E:[1,[0],3],u:[1,[0,1],1],d:[1,[-1,0],3],y:[1,[-1,0,1],1],F:[2,[1],1],B:[2,[-1],3],S:[2,[0],1],f:[2,[0,1],1],b:[2,[-1,0],3],z:[2,[-1,0,1],1]};
+function parseMoves(alg){if(invert(alg)===null)return null;const re=/\(|\)(\d*)('?)|(\d*)([RLUDFBrludfb]w?|[MESxyz])(\d*)('?)/g,stack=[[]];let m;
+ for(const src=alg.replace(/[’‘′´`]/g,"'");m=re.exec(src);){
+  if(m[0]==='(')stack.push([]);
+  else if(m[0][0]===')'){let g=stack.pop();if(m[2])g=g.reverse().map(([a,l,t])=>[a,l,(4-t)%4]);for(let i=0;i<Number(m[1]||1);i++)stack[stack.length-1].push(...g)}
+  else{const name=m[4].length>1?m[4][0].toLowerCase():m[4];let [axis,layers,t]=MOVE[name];
+   if(m[3]){if(m[3]!=='2'||!'RLUDFB'.includes(name))return null;layers=[0]}
+   t=t*Number(m[5]||1)*(m[6]?3:1)%4;stack[stack.length-1].push([axis,layers,t])}}
+ return stack[0]}
+function place(face,i){const c=i%3-1,r=Math.floor(i/3)-1;return{F:[[c,-r,1],[0,0,1]],B:[[-c,-r,-1],[0,0,-1]],R:[[1,-r,-c],[1,0,0]],L:[[-1,-r,c],[-1,0,0]],U:[[c,1,r],[0,1,0]],D:[[c,-1,-r],[0,-1,0]]}[face]}
+const turnVec=([x,y,z],axis)=>axis===0?[x,z,-y]:axis===1?[-z,y,x]:[y,-x,z];
+function simulate(moves){const list=[];FACE.forEach(f=>{for(let i=0;i<9;i++){const [p,n]=place(f,i);list.push({from:f+'-'+i,home:p,p,n})}});
+ moves.forEach(([axis,layers,t])=>list.forEach(s=>{if(!layers.includes(s.p[axis]))return;for(let k=0;k<t;k++){s.p=turnVec(s.p,axis);s.n=turnVec(s.n,axis)}}));
+ list.forEach(s=>s.to=FACE.find(f=>{for(let i=0;i<9;i++){const [p,n]=place(f,i);if(String(p)===String(s.p)&&String(n)===String(s.n)){s.i=i;return true}}return false})+'-'+s.i);return list}
+const pieceName=([x,y,z])=>['D','','U'][y+1]+['B','','F'][z+1]+['L','','R'][x+1];
+const SOLVED={U:'#ffffff',D:'#f4d323',F:'#269b55',B:'#2878d0',R:'#e53935',L:'#f28c28'};
+let tf=null,tc=null,ta=0,vx=-27,vy=-36,spin=null;
+function chips(id,items,current,pick){const bar=$(id);bar.innerHTML='';items.forEach(([key,text])=>{const b=el('button','btn small'+(key===current?' primary':''),text);b.onclick=()=>{pick(key);renderTracker()};bar.appendChild(b)})}
+function drawCube(id,colors,labels){const cube=$(id);cube.innerHTML='';FACE.forEach(f=>{const face=faceMarkup(f,true,colors);face.className='face '+f;[...face.children].forEach((s,i)=>{const t=labels[f+'-'+i];s.className='sticker'+(t?' hit':'');s.textContent=t||''});cube.appendChild(face)});cube.style.transform=`rotateX(${vx}deg) rotateY(${vy}deg)`}
+function renderTracker(){if(!folders.includes(tf))tf=folders[0];const inFolder=cases.filter(c=>c.folder===tf),c=inFolder.find(x=>x.id===tc),algs=c&&c.algs||[];if(ta>=algs.length)ta=0;
+ chips('tFolders',folders.map(f=>[f,f]),tf,f=>{tf=f;tc=null});chips('tCases',inFolder.map(x=>[x.id,x.name]),tc,id=>{tc=id;ta=0});chips('tAlgs',algs.map((a,i)=>[i,a]),ta,i=>ta=i);
+ const moves=algs.length?parseMoves(algs[ta]):null;$('tDuo').classList.toggle('hidden',!moves);$('tMoves').innerHTML='';
+ if(!moves){$('tInfo').textContent=!inFolder.length?'No cases in this folder yet.':!c?'Choose a case.':!algs.length?'This case has no algorithms yet.':'This algorithm can’t be read. Check its notation.';return}
+ const painted=Object.values(c.stickers||{}).some(v=>v!==GREY),before={},after={},beforeLabel={},afterLabel={},pieces=new Map(),list=simulate(moves);
+ list.forEach(s=>{const k=String(s.home);if(!pieces.has(k))pieces.set(k,[]);pieces.get(k).push(s);before[s.from]=painted?c.stickers[s.from]||GREY:SOLVED[s.from[0]]});
+ list.forEach(s=>after[s.to]=before[s.from]);let count=0;
+ pieces.forEach(group=>{if(group.every(s=>s.from===s.to))return;const letter=String.fromCharCode(65+count++),a=pieceName(group[0].home),b=pieceName(group[0].p);
+  [...group].sort((p,q)=>'UDFBRL'.indexOf(p.from[0])-'UDFBRL'.indexOf(q.from[0])).forEach((s,i)=>{const tag=letter+(group.length>1?i+1:'');beforeLabel[s.from]=tag;afterLabel[s.to]=tag});$('tMoves').appendChild(el('div','pill',letter+': '+(a===b?a+' turns in place':a+' → '+b)))});
+ $('tInfo').textContent=count+' pieces move. Matching letters are the same piece. Drag either cube to turn both.';drawCube('tBefore',before,beforeLabel);drawCube('tAfter',after,afterLabel)}
+$('trackTab').onclick=()=>setTab('track');
+const duo=$('tDuo');duo.style.touchAction='none';duo.onpointerdown=e=>{spin={x:e.clientX,y:e.clientY,vx,vy};duo.setPointerCapture(e.pointerId)};duo.onpointerup=duo.onpointercancel=()=>spin=null;
+duo.onpointermove=e=>{if(!spin)return;vy=spin.vy+(e.clientX-spin.x)*.65;vx=Math.max(-90,Math.min(90,spin.vx-(e.clientY-spin.y)*.65));['tBefore','tAfter'].forEach(id=>$(id).style.transform=`rotateX(${vx}deg) rotateY(${vy}deg)`)};
+const LL={U:'#f4d323',D:'#ffffff',F:'#269b55',B:'#2878d0',R:'#f28c28',L:'#e53935'};
+let pOll=null;
+const whole=(axis,t)=>[axis,[-1,0,1],t];
+function settle(moves){for(const tilt of [[],[whole(0,1)],[whole(0,2)],[whole(0,3)],[whole(2,1)],[whole(2,3)]])for(let k=0;k<4;k++){const m=[...moves,...tilt,whole(1,k)];if(simulate(m).every(s=>!s.from.endsWith('-4')||s.from===s.to))return m}return moves}
+const undo=moves=>moves.slice().reverse().map(([a,l,t])=>[a,l,(4-t)%4]);
+function usable(c,isPll){const parsed=c.algs&&c.algs[0]&&parseMoves(c.algs[0]);if(!parsed)return null;const m=settle(parsed);return simulate(m).every(s=>(s.home[1]===1||s.from===s.to)&&(!isPll||s.from[0]!=='U'||s.to[0]==='U'))?m:null}
+function diagram(moves){const colors={};simulate(moves).forEach(s=>colors[s.to]=LL[s.from[0]]);const box=el('div','ll'),add=(key,row,col)=>{const t=el('i');t.style.background=colors[key];t.style.gridArea=row+'/'+col;box.appendChild(t)};
+ for(let i=0;i<9;i++)add('U-'+i,Math.floor(i/3)+2,i%3+2);for(let i=0;i<3;i++){add('B-'+(2-i),1,i+2);add('F-'+i,5,i+2);add('L-'+i,i+2,1);add('R-'+(2-i),i+2,5)}return box}
+const inNamed=name=>folders.find(f=>f.toUpperCase()===name);
+function editFolder(name){let f=inNamed(name);if(!f){f=name;folders.push(f);persist();populateFolders()}activeFolder=f;$('searchInput').value='';setTab('db')}
+function renderPredict(){const bar=$('pBar'),body=$('pBody'),info=$('pInfo');bar.innerHTML='';body.innerHTML='';body.className='';
+ const of=name=>cases.filter(c=>c.folder===inNamed(name)),plls=of('PLL'),olls=of('OLL'),current=olls.find(c=>c.id===pOll);
+ const button=(text,fn)=>{const b=el('button','btn small',text);b.onclick=fn;bar.appendChild(b)};
+ button('My PLLs ('+plls.length+')',()=>editFolder('PLL'));button('My OLLs ('+olls.length+')',()=>editFolder('OLL'));
+ if(!current){info.textContent=olls.length?'Choose an OLL to see its PLL predictions.':'Add your cases to the OLL and PLL folders first.';body.className='tiles';olls.forEach(c=>{const b=el('button','tile',c.name);b.onclick=()=>{pOll=c.id;renderPredict()};body.appendChild(b)});return}
+ button('All OLLs',()=>{pOll=null;renderPredict()});
+ const oll=usable(current,false);if(!oll){info.textContent=current.name+': the first algorithm is missing, unreadable or disturbs the first two layers.';return}
+ info.textContent=current.name+': how the top looks before the OLL (yellow top, green front). Each PLL shows its possible angles.';
+ const skipped=[];
+ [{name:'PLL skip',moves:[]},...plls.map(c=>({name:c.name,moves:usable(c,true)}))].forEach(p=>{if(!p.moves){skipped.push(p.name);return}
+  const box=el('div','case-detail'),grid=el('div','preds'),seen=new Set();box.append(el('div','case-title',p.name),grid);
+  for(let k=0;k<4;k++){const m=[...undo(p.moves),whole(1,0),[1,[1],k],...undo(oll)],d=diagram(m),look=d.innerHTML;if(seen.has(look))continue;seen.add(look);const cell=el('div','tiny',k?'After OLL: '+['','U’','U2','U'][k]+', then PLL':'After OLL: PLL directly');cell.prepend(d);grid.appendChild(cell)}
+  body.appendChild(box)});
+ if(skipped.length)body.prepend(el('p','tiny','Left out, check the first algorithm: '+skipped.join(', ')))}
+$('predictTab').onclick=()=>setTab('predict');
+function setAlgs(a){hidePad();$('algList').innerHTML='';(a.length?a:['']).forEach(addSlot)}
+function getAlgs(){return [...document.querySelectorAll('#algList input')].map(x=>x.value.trim()).filter(Boolean)}
+function renderMini(data){let stage=document.createElement('div');stage.className='mini-stage';let cube=document.createElement('div');cube.className='mini-cube';FACE.forEach(f=>cube.appendChild(faceMarkup(f,true,data||{})));stage.appendChild(cube);return stage}
+function setTab(tab){hidePad();[['edit','editorView','editorTab'],['db','libraryView','libraryTab'],['track','trackView','trackTab'],['predict','predictView','predictTab']].forEach(([name,view,btn])=>{$(view).classList.toggle('hidden',tab!==name);$(btn).classList.toggle('primary',tab===name)});if(tab==='db')renderLibrary();if(tab==='track')renderTracker();if(tab==='predict')renderPredict()}
+function snapshot(){return JSON.stringify([$('caseName').value,$('folderSelect').value,getAlgs(),$('notesInput').value,stickers])}
+function ask(text,value){return new Promise(res=>{const d=$('dlg'),inp=$('dlgInput'),typed=value!==undefined;$('dlgText').textContent=text;inp.classList.toggle('hidden',!typed);inp.value=value||'';
+ const done=ok=>{d.close();res(ok?(typed?inp.value.trim():true):null)};$('dlgYes').onclick=()=>done(true);$('dlgNo').onclick=()=>done(false);d.oncancel=()=>res(null);inp.onkeydown=e=>{if(e.key==='Enter')done(true)};d.showModal()})}
+async function canLeave(){return snapshot()===clean||await ask('Discard your unsaved changes?')}
+function openCase(c){editingId=c.id;stickers={...(c.stickers||{})};selected='U-0';populateFolders();$('caseName').value=c.name;$('folderSelect').value=c.folder;setAlgs(c.algs||[]);$('notesInput').value=c.notes||'';$('saveCase').textContent='Update case';$('saveStatus').textContent='Editing: '+c.name;$('deleteCase').classList.remove('hidden');clean=snapshot();renderCube();setTab('edit');window.scrollTo(0,0)}
+function clearEditor(){stickers={};selected='U-0';activeColor=GREY;editingId=null;$('caseName').value='';setAlgs([]);$('notesInput').value='';$('saveCase').textContent='Save case to database';$('saveStatus').textContent='New case';$('deleteCase').classList.add('hidden');if(activeFolder)$('folderSelect').value=activeFolder;clean=snapshot();renderCube()}
+function populateFolders(){let s=$('folderSelect'),old=s.value;s.innerHTML='';folders.forEach(f=>{let o=document.createElement('option');o.value=f;o.textContent=f;s.appendChild(o)});if(folders.includes(old))s.value=old}
+function el(tag,cls,text){const e=document.createElement(tag);e.className=cls||'';if(text!==undefined)e.textContent=text;return e}
+function renderLibrary(){
+ $('caseCount').textContent=cases.length;const bar=$('folderBar'),list=$('caseList'),q=$('searchInput').value.trim().toLowerCase();bar.innerHTML='';list.innerHTML='';
+ $('libTitle').textContent=q?'Search results':activeFolder||'Folders';
+ const button=(text,fn,cls)=>{const b=el('button','btn small '+(cls||''),text);b.onclick=fn;bar.appendChild(b)};
+ if(!activeFolder&&!q){
+  button('+ New folder',addFolder);list.className='tiles';
+  folders.forEach(f=>{const n=cases.filter(c=>c.folder===f).length,b=el('button','tile',f);b.appendChild(el('span','',n+(n===1?' case':' cases')));b.onclick=()=>{activeFolder=f;renderLibrary()};list.appendChild(b)});return}
+ list.className='case-list';
+ if(activeFolder){button('Back to folders',()=>{activeFolder=null;$('searchInput').value='';renderLibrary()});button('Rename folder',renameFolder);button('Delete folder',deleteFolder,'danger')}
+ const found=cases.filter(c=>(q||c.folder===activeFolder)&&[c.name,c.folder,(c.algs||[]).join(' '),c.notes||''].join(' ').toLowerCase().includes(q));
+ if(!found.length)list.appendChild(el('div','empty',q?'No matching cases.':'No cases here yet. Tap “+ New case” to add one.'));
+ found.forEach(c=>{const b=el('button','item'),info=el('div','case-info'),n=(c.algs||[]).length;b.appendChild(renderMini(c.stickers));
+  info.append(el('div','case-title',c.name),el('div','case-meta',c.folder+' · '+n+' algorithm'+(n===1?'':'s')));(c.algs||[]).forEach(a=>info.append(el('span','alg',a),el('span','inv',inverseText(a))));
+  b.appendChild(info);b.onclick=async()=>{if(await canLeave())openCase(c)};
+  const row=el('div','itemrow');row.appendChild(b);
+  if(!q){const moves=el('div','moves');[['▲',-1,'Move up'],['▼',1,'Move down']].forEach(([icon,step,label])=>{const m=el('button','btn',icon);m.setAttribute('aria-label',label);m.disabled=!found[found.indexOf(c)+step];m.onclick=()=>moveCase(c,step);moves.appendChild(m)});row.appendChild(moves)}
+  list.appendChild(row)});
+}
+async function addFolder(){const name=await ask('New folder name','');if(!name)return;if(folders.includes(name)){notify('Folder already exists');return}folders.push(name);persist();populateFolders();$('folderSelect').value=name;renderLibrary();notify('Folder created')}
+async function renameFolder(){const old=activeFolder,name=await ask('Rename folder',old);if(!name||name===old)return;if(folders.includes(name)){notify('Folder already exists');return}
+ const chosen=$('folderSelect').value;folders[folders.indexOf(old)]=name;cases.forEach(c=>{if(c.folder===old)c.folder=name});activeFolder=name;persist();populateFolders();$('folderSelect').value=chosen===old?name:chosen;renderLibrary()}
+async function deleteFolder(){const f=activeFolder,n=cases.filter(c=>c.folder===f).length;if(folders.length<2){notify('Keep at least one folder');return}
+ if(!await ask('Delete folder “'+f+'” and the '+n+' case(s) in it?'))return;if(cases.some(c=>c.id===editingId&&c.folder===f))clearEditor();folders=folders.filter(x=>x!==f);cases=cases.filter(c=>c.folder!==f);activeFolder=null;persist();populateFolders();renderLibrary()}
+document.querySelectorAll('.palette').forEach(p=>p.addEventListener('click',()=>{activeColor=p.dataset.color;stickers[selected]=activeColor;renderCube()}));
+$('resetCube').onclick=async()=>{if(!await ask('Clear all stickers on this cube?'))return;stickers={};selected='U-0';renderCube()};
+$('resetView').onclick=()=>{rx=-27;ry=-36;renderCube()};
+const stage=$('cubeStage');
+stage.addEventListener('pointerdown',e=>{const t=e.target.closest('.sticker');drag={x:e.clientX,y:e.clientY,rx,ry,key:t&&t.dataset.key,moved:false};try{stage.setPointerCapture(e.pointerId)}catch(err){}});
+stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<9)return;drag.moved=true;ry=drag.ry+dx*.65;rx=Math.max(-90,Math.min(90,drag.rx-dy*.65));$('mainCube').style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`});
+stage.addEventListener('pointerup',()=>{const d=drag;drag=null;if(d&&!d.moved&&d.key)pick(d.key)});
+stage.addEventListener('pointercancel',()=>drag=null);
+$('newFolder').onclick=addFolder;
+$('addAlg').onclick=()=>addSlot('').focus();
+$('deleteCase').onclick=async()=>{if(!await ask('Delete this case?'))return;cases=cases.filter(c=>c.id!==editingId);persist();clearEditor();setTab('db');notify('Case deleted')};
+$('saveCase').onclick=()=>{let name=$('caseName').value.trim();if(!name){notify('Enter a case name first');$('caseName').focus();return}let folder=$('folderSelect').value;if(!folder){notify('Choose a folder');return}
+ let item={id:editingId||('case-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)),name,folder,stickers:{...stickers},algs:getAlgs(),notes:$('notesInput').value.trim(),updatedAt:new Date().toISOString()};
+ if(editingId){let i=cases.findIndex(c=>c.id===editingId);if(i>=0)cases[i]=item;else cases.unshift(item)}else cases.unshift(item);
+ if(!persist())return;activeFolder=folder;$('searchInput').value='';notify(editingId?'Case updated':'Case saved');clearEditor();renderLibrary();setTab('db')};
+$('newCase').onclick=async()=>{if(!await canLeave())return;clearEditor();setTab('edit');window.scrollTo({top:0,behavior:'smooth'})};
+$('editorTab').onclick=()=>setTab('edit');$('libraryTab').onclick=()=>setTab('db');$('searchInput').addEventListener('input',renderLibrary);
+$('backupBtn').onclick=async()=>{const data=JSON.stringify({app:'AlexSpeedcubeDb',version:1,exportedAt:new Date().toISOString(),folders,cases},null,2),filename='AlexSpeedcubeDb-backup-'+new Date().toISOString().slice(0,10)+'.json';
+ try{if(downloads)await downloads.save({filename,data});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}notify('Backup exported')}catch(e){notify('Backup was not saved')}};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let d=JSON.parse(await file.text());if(!d||!Array.isArray(d.cases)||!Array.isArray(d.folders))throw Error('Invalid backup');if(!await ask('Import '+d.cases.length+' cases? This replaces your current database.'))return;cases=d.cases;folders=d.folders.length?d.folders:DEFAULT_FOLDERS.slice();activeFolder=null;persist();populateFolders();clearEditor();renderLibrary();notify('Database imported')}catch(err){notify('Not an AlexSpeedcubeDb backup file')}finally{e.target.value=''}};
+load();populateFolders();clearEditor();setTab('db');
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>downloads=d);
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body></html>
